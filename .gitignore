@@ -1,0 +1,40 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Xcode / C++ / openFrameworks
+build/
+DerivedData/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+*.xcworkspace/xcuserdata/
+*.mode1v3
+*.mode2v3
+*.perspectivev3
+*.pbxuser
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+obj/
+bin/*.app/
+
+# Audio / Media / Large Exports
+*.wav
+*.aif
+*.aiff
+*.mov
+*.mp4
+*.mkv
+*.prores
+renders/
+exports/
+
+# Editors / Env
+.vscode/
+.idea/
+.env
+.env.local
