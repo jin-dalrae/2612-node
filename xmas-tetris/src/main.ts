@@ -566,7 +566,11 @@ function layout() {
   renderer.setSize(w, h);
   hud.querySelectorAll('.label').forEach((l) => l.remove());
   const single = SIDES.find((side) => side.name === VIEW);
-  if (single) views = [{ cam: single.cam, name: single.name, x: 0, y: 0, w, h }];
+  if (single) {
+    // Always a square, so the well touches the edges; a non-square window gets plain bars.
+    const s = Math.min(w, h);
+    views = [{ cam: single.cam, name: single.name, x: (w - s) / 2, y: (h - s) / 2, w: s, h: s }];
+  }
   else {
     const s = Math.min(w / SIDES.length, h);
     const x0 = (w - SIDES.length * s) / 2;
