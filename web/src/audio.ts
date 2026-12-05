@@ -69,7 +69,9 @@ export class Soundscape {
 
   private repeat(play: () => void, minMs: number, maxMs: number): void {
     const next = () => {
-      play();
+      if (this.playing) {
+        play();
+      }
       this.timers.push(window.setTimeout(next, minMs + Math.random() * (maxMs - minMs)));
     };
     this.timers.push(window.setTimeout(next, minMs));
