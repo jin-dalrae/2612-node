@@ -595,7 +595,7 @@ layout();
 let paused = false;
 addEventListener('keydown', (e) => {
   if (e.key === ' ' && EPOCH === null) paused = !paused;
-  else if (e.key === 'r' || e.key === 'R') reset(gameTime);
+  else if ((e.key === 'r' || e.key === 'R') && EPOCH === null) reset(gameTime);
   else if (e.key === 'f' || e.key === 'F') {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen();
