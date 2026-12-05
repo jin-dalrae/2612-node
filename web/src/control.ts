@@ -71,7 +71,8 @@ setInterval(() => {
   const now = Date.now();
   if (now - state.gongAt > autoGongSeconds * 1000) {
     gong();
-  } else if (now - state.wiperAt > autoWiperSeconds * 1000) {
+  }
+  if (now - state.wiperAt > autoWiperSeconds * 1000) {
     wiper();
   }
 }, 1000);
