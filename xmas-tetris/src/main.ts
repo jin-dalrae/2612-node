@@ -78,8 +78,9 @@ key.shadow.radius = 4;
 scene.add(key, key.target);
 
 // ---------- cameras (orthographic, no perspective) ----------
-const FRAME = H + 5;
-const CY = H / 2 + 1.3;
+/** Visible height: the 10×10 face plus a hairline margin. */
+const FRAME = H + 0.3;
+const CY = H / 2;
 /** The four faces of the LED cube, each looking straight in at the well. */
 const SIDES = [
   { name: 'front', dir: [0, 1] },
@@ -203,7 +204,7 @@ function garland(from: THREE.Vector3, to: THREE.Vector3, layer: number) {
 }
 for (const { dx, dz, layer } of SIDES) {
   // Front edge of each face, running left to right as seen from its camera.
-  const c = new THREE.Vector3(dx * W / 2, H, dz * D / 2);
+  const c = new THREE.Vector3(dx * W / 2, H - 0.45, dz * D / 2);
   const along = new THREE.Vector3(dz, 0, -dx).multiplyScalar(W / 2);
   garland(c.clone().sub(along), c.clone().add(along), layer);
 }
