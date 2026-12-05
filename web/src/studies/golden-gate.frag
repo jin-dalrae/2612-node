@@ -90,7 +90,7 @@ vec3 inkWash(vec2 q, vec2 uv, float d, float px) {
     for (int i = 0; i < 3; i++) {
         float k = float(i);
         float ridge = hills(q.x * (0.7 + 0.4 * k), 3.0 + 9.0 * k, 0.55 - 0.13 * k) - 0.05;
-        float layer = smoothstep(ridge + 0.01, ridge - 0.04, q.y) * (0.18 + 0.12 * k);
+        float layer = (1.0 - smoothstep(ridge - 0.04, ridge + 0.01, q.y)) * (0.18 + 0.12 * k);
         ink = max(ink, layer * (0.6 + 0.4 * fbm(q * 6.0 + k)));
     }
     float fog = smoothstep(0.08, 0.5, fbm(vec2(q.x * 1.4 - uTime * 0.03, q.y * 3.0)) + 0.35 - q.y * 0.4);
@@ -104,11 +104,11 @@ vec3 inkWash(vec2 q, vec2 uv, float d, float px) {
 vec3 blueHour(vec2 q, vec2 uv, float d, float px) {
     vec2 r = q;
     bool below = q.y < 0.0;
-    if (below) r.y = -q.y + 0.01 * sin(q.x * 90.0 + uTime * 2.0) * smoothstep(0.0, -0.3, q.y);
+    if (below) r.y = -q.y + 0.01 * sin(q.x * 90.0 + uTime * 2.0) * (1.0 - smoothstep(-0.3, 0.0, q.y));
     vec3 sky = mix(vec3(0.95, 0.52, 0.36), vec3(0.08, 0.14, 0.32), smoothstep(0.0, 0.9, r.y));
     sky = mix(sky, vec3(0.02, 0.04, 0.12), smoothstep(0.7, 1.4, r.y));
     float ridge = hills(r.x, 4.0, 0.22);
-    vec3 color = mix(sky, vec3(0.06, 0.07, 0.13), smoothstep(ridge + 0.003, ridge - 0.003, r.y));
+    vec3 color = mix(sky, vec3(0.06, 0.07, 0.13), (1.0 - smoothstep(ridge - 0.003, ridge + 0.003, r.y)));
     float city = step(abs(r.x + 0.9) - 0.35, 0.0) * step(r.y, 0.03 + 0.08 * hash(vec2(floor(r.x * 60.0), 1.0)));
     color += city * 0.25 * vec3(1.0, 0.75, 0.45) * step(0.7, hash(floor(r * 300.0)));
     float rd = bridge(r);
@@ -122,7 +122,7 @@ vec3 blueHour(vec2 q, vec2 uv, float d, float px) {
         float blink = 0.5 + 0.5 * sin(uTime * 3.0 + float(s));
         color += vec3(1.0, 0.15, 0.1) * blink * 0.004 / (length((r - beacon) * vec2(1.0, 1.0)) + 0.004);
     }
-    float fog = smoothstep(0.35, 0.8, fbm(vec2(r.x * 1.2 - uTime * 0.04, r.y * 4.0))) * smoothstep(0.05, 0.3, r.y) * smoothstep(0.9, 0.4, r.y);
+    float fog = smoothstep(0.35, 0.8, fbm(vec2(r.x * 1.2 - uTime * 0.04, r.y * 4.0))) * smoothstep(0.05, 0.3, r.y) * (1.0 - smoothstep(0.4, 0.9, r.y));
     color = mix(color, vec3(0.75, 0.72, 0.8), fog * 0.55);
     if (below) color *= vec3(0.45, 0.55, 0.7);
     float drops = step(0.985, hash(floor(uv * vec2(uSize.x / 18.0, uSize.y / 18.0))));
