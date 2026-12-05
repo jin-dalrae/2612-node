@@ -1,9 +1,13 @@
-# Run inside TouchDesigner (Textport: `run(open('/path/to/santa-train/td/setup_santa_train.py').read())`
-# or paste into a Text DAT and right-click > Run Script). Builds the Santa Train network in /project1.
+# Run inside TouchDesigner's Textport (builds the Santa Train network in /project1):
+#   p = '/path/to/santa-train/td/setup_santa_train.py'; exec(open(p).read(), dict(globals(), __file__=p))
+# Or set SANTA_TRAIN_TD_DIR below to the folder holding santa_train_td.frag.
 import os
 
-ROOT = os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() else project.folder
+SANTA_TRAIN_TD_DIR = ''
+ROOT = SANTA_TRAIN_TD_DIR or (os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() else project.folder)
 FRAG = os.path.join(ROOT, 'santa_train_td.frag')
+if not os.path.isfile(FRAG):
+    raise FileNotFoundError(FRAG + ' not found; set SANTA_TRAIN_TD_DIR or pass __file__ as shown above')
 parent_comp = op('/project1')
 
 def make(kind, name, x, y):

@@ -19,7 +19,7 @@ Everything is one procedural fragment shader: [`shaders/santa_train.glsl`](shade
 
 ## TouchDesigner
 1. `python3 tools/build_td.py` regenerates [`td/santa_train_td.frag`](td/santa_train_td.frag) after shader edits (the committed copy is current).
-2. In TouchDesigner's Textport run `run(open('<path>/santa-train/td/setup_santa_train.py').read())`. It creates `controls` (speed / rain / audio / bright), a `travel` Speed CHOP, the shader Text DAT (synced to the file, so edits hot-reload), and GLSL TOPs `ceiling`, `circle_left`, `circle_right`.
+2. In TouchDesigner's Textport run `p = '<path>/santa-train/td/setup_santa_train.py'; exec(open(p).read(), dict(globals(), __file__=p))`. It creates `controls` (speed / rain / audio / bright), a `travel` Speed CHOP, the shader Text DAT (synced to the file, so edits hot-reload), and GLSL TOPs `ceiling`, `circle_left`, `circle_right`.
 3. Manual alternative: GLSL TOP → Pixel Shader = a Text DAT with `santa_train_td.frag`; Output Resolution custom; Vectors page: `iTime`=`absTime.seconds`, `uMode`, `uTravel`, `uRain`, `uAudio`, `uBright`.
 4. Audio: Audio Device In CHOP → Analyze (RMS) → Math (range to 0–1) → reference it in `uAudio`.
 
