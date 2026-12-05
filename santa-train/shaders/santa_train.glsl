@@ -328,7 +328,7 @@ Drop slideLayer(vec2 s, float t, float cw, float seed, float px) {
     Drop o = noDrop();
     float col = floor(s.x / cw);
     float h = hash11(col * 1.37 + seed);
-    if (h > 0.15 + 0.6 * uRain) return o;
+    if (h > 0.75 * uRain) return o;
     float rate = 0.05 + 0.07 * hash11(col * 7.31 + seed);
     float ph = t * rate + h * 13.0;
     float cyc = floor(ph);
@@ -525,7 +525,7 @@ vec3 render(vec2 fragCoord) {
     for (int j = -1; j <= 1; j++) {
         float k = kb + float(j);
         vec2 b = bulbPos(k, porthole);
-        if (hangs(b, porthole)) takeDrop(dr, hangDrop(s, b - vec2(0.0, 0.016), k, t, px));
+        if (uRain > 0.1 && hangs(b, porthole)) takeDrop(dr, hangDrop(s, b - vec2(0.0, 0.016), k, t, px));
     }
 
     float heart = 0.0;
