@@ -11,6 +11,7 @@ export default defineConfig({
       input: {
         control: resolve(__dirname, 'index.html'),
         display: resolve(__dirname, 'display.html'),
+        studies: resolve(__dirname, 'studies.html'),
       },
     },
   },
