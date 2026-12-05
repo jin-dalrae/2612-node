@@ -9,6 +9,8 @@ const params = new URLSearchParams(location.search);
 const INTERVAL = Number(params.get('interval') ?? 5);
 const SPEED = Number(params.get('speed') ?? 1);
 const START = Number(params.get('start') ?? 0);
+/** Shared wall-clock start (ms) so separately opened windows play the run in lockstep. */
+const EPOCH = params.has('epoch') ? Number(params.get('epoch')) : null;
 const VIEW = params.get('view'); // front | right | back | left; all four side by side when absent
 if (params.has('clean')) document.body.classList.add('clean');
 
@@ -484,7 +486,11 @@ function updateFalling(t: number) {
     const drop = v0 * e + 0.5 * GRAVITY * e * e;
     const y = Math.max(step.y, SPAWN_Y - drop);
     placeBlob(blob, y - step.y);
-    if (y <= step.y && f === falling[0]) land(t, v0 + GRAVITY * e);
+    if (y <= step.y && f === falling[0]) {
+      // Exact touchdown time, so every window lands on the same instant whatever its frame rate.
+      const hit = (-v0 + Math.sqrt(v0 * v0 + 2 * GRAVITY * (SPAWN_Y - step.y))) / GRAVITY;
+      land(t0 + hit, v0 + GRAVITY * hit);
+    }
   }
 }
 
@@ -588,7 +594,7 @@ layout();
 
 let paused = false;
 addEventListener('keydown', (e) => {
-  if (e.key === ' ') paused = !paused;
+  if (e.key === ' ' && EPOCH === null) paused = !paused;
   else if (e.key === 'r' || e.key === 'R') reset(gameTime);
   else if (e.key === 'f' || e.key === 'F') {
     if (document.fullscreenElement) document.exitFullscreen();
@@ -601,16 +607,17 @@ let gameTime = 0;
 
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (!paused) gameTime += dt * SPEED;
+  if (EPOCH !== null) gameTime = Math.max(0, ((Date.now() - EPOCH) / 1000) * SPEED);
+  else if (!paused) gameTime += dt * SPEED;
   const t = gameTime;
 
   if (!paused) {
-    if (phase === 'play' && t >= nextSpawn && stepIndex < script.length) {
-      spawn(t);
-      nextSpawn = t + INTERVAL;
+    while (phase === 'play' && t >= nextSpawn && stepIndex < script.length) {
+      spawn(nextSpawn);
+      nextSpawn += INTERVAL;
     }
     updateFalling(t);
-    if (phase === 'over' && t >= overAt) restart(t);
+    if (phase === 'over' && t >= overAt) restart(overAt);
 
     for (const b of blobs) updateBlob(b, t);
     for (let i = popping.length - 1; i >= 0; i--) {

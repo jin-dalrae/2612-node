@@ -17,12 +17,12 @@ When the star breaks the sky line, the run ends. All cushions pop in a sparkle b
 ```sh
 cd xmas-tetris
 npm install
-npm run dev     # http://localhost:5173
+npm run dev     # http://localhost:5173 (front page; the renderer is side.html)
 npm run build   # tsc + vite build into dist/
 npm run sim     # checks every step lands where planned and lists the plane clears
 ```
 
-The default page draws the four sides as squares in a row (front, right, back, left). For the LED cube, open the page at 5120×1280 with `?clean` and crop four 1280×1280 squares, so all sides stay in sync. `?view=front|right|back|left` draws a single side full screen; separate pages show the same seeded run but are not time-synced.
+The front page (`index.html`) describes the piece and has buttons that open the four 1280×1280 side windows, or one 5120×1280 strip, all sharing one `epoch` so they play in lockstep. The renderer (`side.html`) draws the four sides as squares in a row (front, right, back, left). For the LED cube, open the page at 5120×1280 with `?clean` and crop four 1280×1280 squares, so all sides stay in sync. `?view=front|right|back|left` draws a single side full screen; separate pages show the same seeded run but are not time-synced.
 
 | Query | Default | Effect |
 | --- | --- | --- |
@@ -30,6 +30,7 @@ The default page draws the four sides as squares in a row (front, right, back, l
 | `speed` | `1` | Time scale for the whole run. |
 | `start` | `0` | Jump ahead by placing the first N steps instantly (e.g. `135` = just before the star). |
 | `view` | all four | `front`, `right`, `back` or `left` for a single side. |
+| `epoch` | none | Shared start time in ms (Unix). Windows with the same epoch stay in sync; pause is disabled. |
 | `seed` | `2612` | Seed for snow and sparkle placement. |
 | `clean` | off | Hide the labels and key hints. |
 
