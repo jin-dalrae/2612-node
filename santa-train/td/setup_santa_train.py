@@ -13,8 +13,8 @@ def make(kind, name, x, y):
 
 controls = make(constantCHOP, 'controls', 0, 300)
 for i, (n, v) in enumerate([('speed', 0.18), ('rain', 0.7), ('audio', 0.0), ('bright', 1.0)]):
-    setattr(controls.par, 'name%d' % i, n)
-    setattr(controls.par, 'value%d' % i, v)
+    setattr(controls.par, 'const%dname' % i, n)
+    setattr(controls.par, 'const%dvalue' % i, v)
 
 speed_sel = make(selectCHOP, 'speed_sel', 150, 300)
 speed_sel.inputConnectors[0].connect(controls)
