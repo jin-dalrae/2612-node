@@ -331,27 +331,28 @@ let nextSpawn = 0.6;
 let overAt = 0;
 
 interface Falling { step: Step; meshes: THREE.Mesh[]; t0: number; v0: number }
-let falling: Falling | null = null;
+/** In spawn order; pieces land in that order so plane clears match the script. */
+const falling: Falling[] = [];
 
 function spawn(t: number) {
   const step = script[stepIndex++];
   const meshes = step.shape.map(() => newMesh(step.color));
-  falling = { step, meshes, t0: t, v0: 0.6 };
+  falling.push({ step, meshes, t0: t, v0: 0.6 });
 }
 
 function updateFalling(t: number) {
-  if (!falling) return;
-  const { step, meshes, t0, v0 } = falling;
-  const e = t - t0;
-  const drop = v0 * e + 0.5 * GRAVITY * e * e;
-  const y = Math.max(step.y, SPAWN_Y - drop);
-  step.shape.forEach(([cx, cy, cz], i) => toWorld(step.x + cx, y + cy, step.z + cz, meshes[i].position));
-  if (y <= step.y) land(t, v0 + GRAVITY * e);
+  for (const f of [...falling]) {
+    const { step, meshes, t0, v0 } = f;
+    const e = t - t0;
+    const drop = v0 * e + 0.5 * GRAVITY * e * e;
+    const y = Math.max(step.y, SPAWN_Y - drop);
+    step.shape.forEach(([cx, cy, cz], i) => toWorld(step.x + cx, y + cy, step.z + cz, meshes[i].position));
+    if (y <= step.y && f === falling[0]) land(t, v0 + GRAVITY * e);
+  }
 }
 
 function land(t: number, speed: number) {
-  const { step, meshes } = falling!;
-  falling = null;
+  const { step, meshes } = falling.shift()!;
   const amp = Math.min(0.32, 0.08 + speed * 0.018);
   board.place(step.shape, step.x, step.y, step.z, step.color);
   step.shape.forEach(([cx, cy, cz], i) => {
@@ -424,8 +425,7 @@ function restart(t: number) {
 }
 
 function reset(t: number) {
-  if (falling) for (const m of falling.meshes) scene.remove(m);
-  falling = null;
+  for (const f of falling.splice(0)) for (const m of f.meshes) scene.remove(m);
   restart(t);
 }
 
@@ -504,7 +504,7 @@ function tick() {
   const t = gameTime;
 
   if (!paused) {
-    if (phase === 'play' && !falling && t >= nextSpawn && stepIndex < script.length) {
+    if (phase === 'play' && t >= nextSpawn && stepIndex < script.length) {
       spawn(t);
       nextSpawn = t + INTERVAL;
     }
