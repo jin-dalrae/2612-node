@@ -27,3 +27,39 @@ Audio-Visual Art project for **Human in the Loop @ NODE** (Dec 4–6, 2026 · 18
   3. `ComfyUI --lowvram` + `Rembg` + `TripoSR` / `Hi3D MLX (INT4)` → `.glb`/`.obj` → `ofxAssimpModelLoader` (~15–40s)
   4. `mlx-lm` (3B–7B 4-bit) → 3D Raymarching GLSL SDF / uniform presets → instant `ofShader` hot-reload (~1–2s)
 
+## Rainlight Express prototype
+
+`apps/rainlightOptics/` is an openFrameworks study of the train's glass. It includes a 1920×800 ceiling preview and a side window with a dim cabin silhouette, passing city lights, a magnified live droplet, and a wiper sweep.
+
+### Run on macOS
+
+Use the project's openFrameworks SDK in `vendor/of`, or extract the [macOS release](https://openframeworks.cc/download/) and pass its path as `OF_ROOT`. With Xcode selected, run from the checkout root.
+
+```sh
+make -C apps/rainlightOptics Release
+make -C apps/rainlightOptics RunRelease
+```
+
+The release's [Project Generator](https://openframeworks.cc/setup/xcode/) can also import `apps/rainlightOptics/` and generate a macOS Xcode project with the supplied `src/` and `bin/data/`.
+
+| Key | Preview control |
+| --- | --- |
+| `1` / `2` | Ceiling / side window |
+| `B` | Baseline / glass |
+| `G` | Trigger the NASA gong's visual envelope |
+| `W` | Sweep the side window once and return to the parked position |
+| `H` | Toggle the side-window optics HUD |
+| `P` | Toggle the far-distance scale in both views |
+| `[` / `]` | Change the ray incidence angle |
+| Space / `F` | Pause / fullscreen |
+
+### Render structure
+
+- `ofApp` owns the preview clock, pass order, and cue triggers. The gong envelope reaches its peak at 0.25 s and settles by 1.60 s. The current trigger is silent.
+- `world.frag` gives distant branches and buildings a larger apparent size using `1 / (1 - 0.70 * depth)` for depth from near (0) to far (1). Distant layers still move more slowly. The depth scale applies to the scenery before it reaches the glass.
+- `GlassRenderer` draws moving branches or city lights into the scene FBO. The separate rain FBO stores the signed bend vector in RG, wet coverage in B, and the streak or wiper-residue marker in A. Both buffers use normalized `GL_TEXTURE_2D` sampling.
+- `glass.frag` passes dry pixels through directly. Normal droplets bend the scene sample and split RGB slightly. Only the wet streak mirrors sampling across its local centerline during the gong. The side-window wiper reduces the wet coverage on its path, smears light tangentially at the residual edge, and lets the wetness rebuild over time.
+- `DropOptics` traces a normalized air–water sphere at seven visible wavelengths. The HUD labels the incidence angle and shows direct transmission toward a focus and a second path with one internal reflection. The live magnified miniature uses a screen-space approximation of inverted projection. The spherical ray diagram and the real-time compositor have separate models. [Geometric optics and dispersion](https://people.csail.mit.edu/fredo/comp-photo-book/02-fundamentals-01-light-and-physics.html)
+
+The ceiling stays text-free. The visual study uses procedural scenery and leaves the 12-cue route, synchronized side cameras, audio, and venue mapping for the exhibition build.
+
