@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rainlight Express | Control</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body class="control">
+    <h1>Rainlight Express</h1>
+    <section>
+      <h2>Surfaces</h2>
+      <div class="row" id="surfaces"></div>
+    </section>
+    <section>
+      <h2>Sound</h2>
+      <div class="row">
+        <button id="audio">Start audio</button>
+        <label>Volume <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" /></label>
+      </div>
+    </section>
+    <section>
+      <h2>Cues</h2>
+      <div class="row">
+        <button id="gong">Gong <kbd>G</kbd></button>
+        <button id="wiper">Wiper <kbd>W</kbd></button>
+        <button id="glass">Glass on/off <kbd>B</kbd></button>
+        <label><input id="auto" type="checkbox" /> Auto cues</label>
+      </div>
+    </section>
+    <p class="hint">
+      Open each surface, drag it to its output, then press <kbd>F</kbd> in that window for fullscreen.
+      Audio plays only from this control window.
+    </p>
+    <script type="module" src="/src/control.ts"></script>
+  </body>
+</html>

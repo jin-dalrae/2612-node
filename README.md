@@ -63,3 +63,31 @@ The release's [Project Generator](https://openframeworks.cc/setup/xcode/) can al
 
 The ceiling stays text-free. The visual study uses procedural scenery and leaves the 12-cue route, synchronized side cameras, audio, and venue mapping for the exhibition build.
 
+
+## Web app (exhibition build)
+
+`web/` is a browser version of Rainlight Express for the three NODE surfaces. It loads the same `world.frag`, `rain.frag`, and `glass.frag` from `apps/rainlightOptics/bin/data/shaders/` and runs them in WebGL2. Audio is synthesized with Web Audio: a rain bed, Jing gong, Gayageum plucks, and Daegeum breaths.
+
+```sh
+cd web
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # static output in web/dist
+```
+
+The control page (`/`) opens each surface in its own window. It plays the audio and sends cues to all windows over `BroadcastChannel`, so the windows must share one browser profile on one machine.
+
+| Surface | URL | Render size |
+| --- | --- | --- |
+| Glass roof | `/display.html?surface=ceiling` | 1920 × 800 |
+| Circle 1 | `/display.html?surface=circle-1` | 1024 × 1024, barrel warp |
+| Circle 2 | `/display.html?surface=circle-2` | 1024 × 1024, barrel warp |
+
+The circles render the full square, and the round LED edge crops it. `?warp=0.38` sets the warp strength (`0` turns it off).
+
+| Key | Action (control or any display) |
+| --- | --- |
+| `G` | Gong (sound plus the visual envelope) |
+| `W` | Wiper sweep |
+| `B` | Glass on / off |
+| `F` | Fullscreen (display windows) |
