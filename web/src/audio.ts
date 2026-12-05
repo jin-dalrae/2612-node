@@ -41,6 +41,9 @@ export class Soundscape {
   }
 
   gong(): void {
+    if (!this.playing) {
+      return;
+    }
     const { ctx } = this;
     const t = ctx.currentTime;
     const base = 164;
