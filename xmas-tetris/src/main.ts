@@ -625,12 +625,24 @@ function syncBlobMesh(b: Blob, t: number) {
 function skipTo(n: number) {
   if (n <= 0) return;
   const target = Math.min(n, 130);
-  while (spawned < target && phase === 'play') stepSim(0.65);
-  const settleUntil = simTime + 2.2;
-  while (simTime < settleUntil) {
-    simTime += FIXED_DT;
-    world.step(FIXED_DT);
+  const solver = world.solver as CANNON.GSSolver;
+  const prevIter = solver.iterations;
+  solver.iterations = 4;
+  const fastDt = FIXED_DT * 2;
+  while (spawned < target && phase === 'play') {
+    simTime += fastDt;
+    if (simTime >= nextSpawn) {
+      spawnCushion(simTime);
+      nextSpawn += 0.55;
+    }
+    world.step(fastDt);
   }
+  const settleUntil = simTime + 1.6;
+  while (simTime < settleUntil) {
+    simTime += fastDt;
+    world.step(fastDt);
+  }
+  solver.iterations = prevIter;
   nextSpawn = simTime + INTERVAL;
   for (const b of blobs) syncBlobMesh(b, simTime);
 }
