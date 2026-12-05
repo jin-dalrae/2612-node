@@ -591,10 +591,11 @@ function stepSim(spawnInterval = INTERVAL) {
     let settledTop = 0;
     for (const b of blobs) {
       if (simTime - b.spawnedAt > 2.8 && b.body.velocity.lengthSquared() < 0.2) {
-        if (b.body.position.y > settledTop) settledTop = b.body.position.y;
+        b.body.computeAABB();
+        if (b.body.aabb.upperBound.y > settledTop) settledTop = b.body.aabb.upperBound.y;
       }
     }
-    if (settledTop > H - 0.15 || spawned >= 150) {
+    if (settledTop > H || spawned >= 150) {
       phase = 'over';
       overAt = simTime + 4.0;
     }
