@@ -62,7 +62,7 @@ def main():
     ap.add_argument("--bright", type=float, default=1.0)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    w, h = (int(round(d * a.scale)) for d in SIZES[a.mode])
+    w, h = (max(2, 2 * round(d * a.scale / 2)) for d in SIZES[a.mode])  # even sizes for yuv420p
     r = Renderer(w, h)
     if a.kind == "still":
         from PIL import Image
