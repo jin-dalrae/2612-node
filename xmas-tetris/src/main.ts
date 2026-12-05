@@ -591,7 +591,7 @@ function stepSim(spawnInterval = INTERVAL) {
     let settledTop = 0;
     for (const b of blobs) {
       if (simTime - b.spawnedAt > 2.8 && b.body.velocity.lengthSquared() < 0.2) {
-        b.body.computeAABB();
+        b.body.updateAABB();
         if (b.body.aabb.upperBound.y > settledTop) settledTop = b.body.aabb.upperBound.y;
       }
     }
@@ -648,6 +648,7 @@ function skipTo(n: number) {
   for (const b of blobs) syncBlobMesh(b, simTime);
 }
 skipTo(START);
+const warmupTime = simTime;
 
 // ---------- loop ----------
 interface View { cam: THREE.OrthographicCamera; name: string; x: number; y: number; w: number; h: number }
@@ -705,7 +706,7 @@ let gameTime = simTime;
 
 function tick() {
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (EPOCH !== null) gameTime = Math.max(simTime, ((Date.now() - EPOCH) / 1000) * SPEED);
+  if (EPOCH !== null) gameTime = warmupTime + Math.max(0, ((Date.now() - EPOCH) / 1000) * SPEED);
   else if (!paused) gameTime += dt * SPEED;
   const t = gameTime;
 
