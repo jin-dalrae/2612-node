@@ -22,7 +22,7 @@ npm run build   # tsc + vite build into dist/
 npm run sim     # checks every step lands where planned and lists the plane clears
 ```
 
-The front page (`index.html`) describes the piece and has buttons that open the four 1280×1280 side windows, or one 5120×1280 strip, all sharing one `epoch` so they play in lockstep. The renderer (`side.html`) draws the four sides as squares in a row (front, right, back, left). For the LED cube, open the page at 5120×1280 with `?clean` and crop four 1280×1280 squares, so all sides stay in sync. `?view=front|right|back|left` draws a single side full screen; separate pages show the same seeded run but are not time-synced.
+The front page (`index.html`) describes the piece and has buttons that open the four 1280×1280 side windows, or one 5120×1280 strip, all sharing one `epoch` so they play in lockstep. The renderer (`side.html`) draws the four sides as squares in a row (front, right, back, left). `?view=front|right|back|left` draws a single side full screen; without a shared `epoch`, separate pages are not time-synced.
 
 | Query | Default | Effect |
 | --- | --- | --- |
