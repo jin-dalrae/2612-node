@@ -1,6 +1,6 @@
 # Cushion Tetris 3D
 
-A 3D Tetris visual for the two circle LEDs: a 10×10 well of bubbly, cushiony pieces in Christmas colors, seen as two orthographic views (no perspective). The left view shows the X·Y plane (looking along −Z) and the right view shows the Z·Y plane (looking along −X).
+A 3D Tetris visual for the four sides of the suspended LED cube (1280×1280 each): a 10×10 well of bubbly, cushiony pieces in Christmas colors, seen from the front, right, back and left as orthographic views (no perspective). Each piece is one connected cushion; when a plane clears, pieces cut by it split into their remaining connected parts.
 
 There is no score and no randomness. One choreographed run of 136 pieces plays in order, and a piece drops every 5 s with gravity. Each piece lands with a damped spring that travels down into the cushions underneath. The back of the well recedes into depth fog.
 
@@ -22,14 +22,15 @@ npm run build   # tsc + vite build into dist/
 npm run sim     # checks every step lands where planned and lists the plane clears
 ```
 
-The default page draws both views as squares side by side. For two 1:1 circle LEDs, open the page at 2:1 (e.g. 3840×1920 in a TouchDesigner Web Render TOP) with `?clean` and crop the halves. `?view=xy` or `?view=yz` draws a single view full screen, but separate pages are not synced.
+The default page draws the four sides as squares in a row (front, right, back, left). For the LED cube, open the page at 5120×1280 with `?clean` and crop four 1280×1280 squares, so all sides stay in sync. `?view=front|right|back|left` draws a single side full screen; separate pages show the same seeded run but are not time-synced.
 
 | Query | Default | Effect |
 | --- | --- | --- |
 | `interval` | `5` | Seconds between pieces. |
 | `speed` | `1` | Time scale for the whole run. |
 | `start` | `0` | Jump ahead by placing the first N steps instantly (e.g. `135` = just before the star). |
-| `view` | both | `xy` or `yz` for a single view. |
+| `view` | all four | `front`, `right`, `back` or `left` for a single side. |
+| `seed` | `2612` | Seed for snow and sparkle placement. |
 | `clean` | off | Hide the labels and key hints. |
 
 | Key | Action |

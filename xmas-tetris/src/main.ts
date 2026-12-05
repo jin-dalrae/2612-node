@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Board, D, H, HS, idx, W } from './game';
 import { buildScript, Color, type Step } from './script';
 
@@ -8,8 +9,18 @@ const params = new URLSearchParams(location.search);
 const INTERVAL = Number(params.get('interval') ?? 5);
 const SPEED = Number(params.get('speed') ?? 1);
 const START = Number(params.get('start') ?? 0);
-const VIEW = params.get('view'); // 'xy' | 'yz' | null (both, side by side)
+const VIEW = params.get('view'); // front | right | back | left; all four side by side when absent
 if (params.has('clean')) document.body.classList.add('clean');
+
+let seed = Number(params.get('seed') ?? 2612) >>> 0;
+/** Seeded so a render of the run is identical every time. */
+function rand() {
+  seed = (seed + 0x6d2b79f5) >>> 0;
+  let t = seed;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
 
 const GRAVITY = 7.5; // cells / s^2
 const SPAWN_Y = H + 6;
@@ -69,12 +80,19 @@ scene.add(key, key.target);
 // ---------- cameras (orthographic, no perspective) ----------
 const FRAME = H + 5;
 const CY = H / 2 + 1.3;
-const camXY = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 80);
-camXY.position.set(0, CY, DIST);
-camXY.lookAt(0, CY, 0);
-const camYZ = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 80);
-camYZ.position.set(DIST, CY, 0);
-camYZ.lookAt(0, CY, 0);
+/** The four faces of the LED cube, each looking straight in at the well. */
+const SIDES = [
+  { name: 'front', dir: [0, 1] },
+  { name: 'right', dir: [1, 0] },
+  { name: 'back', dir: [0, -1] },
+  { name: 'left', dir: [-1, 0] },
+].map(({ name, dir: [dx, dz] }, i) => {
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 80);
+  cam.position.set(dx * DIST, CY, dz * DIST);
+  cam.lookAt(0, CY, 0);
+  cam.layers.enable(i + 1);
+  return { name, cam, dx, dz, layer: i + 1 };
+});
 
 // ---------- materials ----------
 const candy = canvasTexture(128, 128, (g) => {
@@ -114,7 +132,6 @@ MATERIALS[Color.Holly] = cushion('#6fbf5a');
 MATERIALS[Color.Pine] = cushion('#145a3a');
 MATERIALS[Color.Fir] = cushion('#1f7a48');
 
-const cubeGeo = new RoundedBoxGeometry(CELL, CELL, CELL, 5, 0.28);
 
 // ---------- set dressing ----------
 const floor = new THREE.Mesh(
@@ -132,17 +149,19 @@ const frame = new THREE.LineSegments(
 frame.position.y = H / 2;
 scene.add(frame);
 
-function wallGrid(axis: 'x' | 'z') {
+/** Faint grid on the far wall of each face, seen only by that face's camera. */
+for (const { dx, dz, layer } of SIDES) {
   const pts: number[] = [];
-  const push = (a: number, y: number, b: number, y2: number) =>
-    axis === 'z' ? pts.push(a, y, -D / 2, b, y2, -D / 2) : pts.push(-W / 2, y, a, -W / 2, y2, b);
-  for (let i = 0; i <= 10; i++) push(i - 5, 0, i - 5, H);
-  for (let y = 0; y <= H; y++) push(-5, y, 5, y);
+  const wall = (u: number, y: number) =>
+    dz ? [u, y, -dz * D / 2] : [-dx * W / 2, y, u];
+  for (let i = 0; i <= W; i++) pts.push(...wall(i - W / 2, 0), ...wall(i - W / 2, H));
+  for (let y = 0; y <= H; y++) pts.push(...wall(-W / 2, y), ...wall(W / 2, y));
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-  return new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#9fc0e8', transparent: true, opacity: 0.08 }));
+  const grid = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#9fc0e8', transparent: true, opacity: 0.08 }));
+  grid.layers.set(layer);
+  scene.add(grid);
 }
-scene.add(wallGrid('z'), wallGrid('x'));
 
 const dot = canvasTexture(64, 64, (g) => {
   const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -182,10 +201,12 @@ function garland(from: THREE.Vector3, to: THREE.Vector3, layer: number) {
   }
   add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(wire), new THREE.LineBasicMaterial({ color: '#1d4a2c' })));
 }
-garland(new THREE.Vector3(-W / 2, H, D / 2), new THREE.Vector3(W / 2, H, D / 2), 1);
-garland(new THREE.Vector3(W / 2, H, D / 2), new THREE.Vector3(W / 2, H, -D / 2), 2);
-camXY.layers.enable(1);
-camYZ.layers.enable(2);
+for (const { dx, dz, layer } of SIDES) {
+  // Front edge of each face, running left to right as seen from its camera.
+  const c = new THREE.Vector3(dx * W / 2, H, dz * D / 2);
+  const along = new THREE.Vector3(dz, 0, -dx).multiplyScalar(W / 2);
+  garland(c.clone().sub(along), c.clone().add(along), layer);
+}
 
 // ---------- particles: snow + sparkles ----------
 interface Snow { points: THREE.Points; speed: Float32Array; phase: Float32Array; scale: number }
@@ -194,11 +215,11 @@ function makeSnow(count: number, scale: number, opacity: number): Snow {
   const speed = new Float32Array(count);
   const phase = new Float32Array(count);
   for (let i = 0; i < count; i++) {
-    pos[i * 3] = (Math.random() - 0.5) * 24;
-    pos[i * 3 + 1] = Math.random() * 20 - 2;
-    pos[i * 3 + 2] = (Math.random() - 0.5) * 24;
-    speed[i] = 0.4 + Math.random() * 0.6;
-    phase[i] = Math.random() * 100;
+    pos[i * 3] = (rand() - 0.5) * 24;
+    pos[i * 3 + 1] = rand() * 20 - 2;
+    pos[i * 3 + 2] = (rand() - 0.5) * 24;
+    speed[i] = 0.4 + rand() * 0.6;
+    phase[i] = rand() * 100;
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -237,42 +258,105 @@ const SPARK_COLORS = ['#ffd166', '#fff3d6', '#ff5a6e', '#8ff0b0'].map((c) => new
 function burst(x: number, y: number, z: number, count: number, spread: number) {
   for (let n = 0; n < count; n++) {
     const i = spark.next++ % SPARKS;
-    const a = Math.random() * Math.PI * 2;
-    const v = 1.5 + Math.random() * 3;
-    spark.pos.set([x + (Math.random() - 0.5) * spread, y, z + (Math.random() - 0.5) * spread], i * 3);
-    spark.vel.set([Math.cos(a) * v, 1.5 + Math.random() * 3.5, Math.sin(a) * v], i * 3);
+    const a = rand() * Math.PI * 2;
+    const v = 1.5 + rand() * 3;
+    spark.pos.set([x + (rand() - 0.5) * spread, y, z + (rand() - 0.5) * spread], i * 3);
+    spark.vel.set([Math.cos(a) * v, 1.5 + rand() * 3.5, Math.sin(a) * v], i * 3);
     const c = SPARK_COLORS[n % SPARK_COLORS.length];
     spark.base.set([c.r, c.g, c.b], i * 3);
-    spark.life[i] = 0.8 + Math.random() * 0.9;
+    spark.life[i] = 0.8 + rand() * 0.9;
   }
 }
 
 // ---------- cushions ----------
+type Vec3 = [number, number, number];
 interface Spring { t0: number; amp: number; delay: number; sink: number }
-interface Cube {
+/** One connected cushion: a piece, or what is left of it after a plane clear. */
+interface Blob {
   mesh: THREE.Mesh;
-  x: number;
-  y: number;
-  z: number;
+  color: number;
+  cells: Vec3[];
   phase: number;
   springs: Spring[];
-  fall?: { from: number; t0: number; dur: number };
+  fall?: { drop: number; t0: number; dur: number };
   pop?: { t0: number };
 }
 
-const toWorld = (x: number, y: number, z: number, out = new THREE.Vector3()) =>
-  out.set(x - W / 2 + 0.5, y + 0.5, z - D / 2 + 0.5);
+const R = 0.28;
+const geometryCache = new Map<string, THREE.BufferGeometry>();
+
+/**
+ * Fuses the cells of a piece into one cushion: a rounded cube per cell, a rounded bridge
+ * between each pair of neighbours, and a filler wherever four cells meet around a corner.
+ * The origin is the bottom centre of the bounding box so squash anchors to the floor.
+ */
+function blobGeometry(cells: Vec3[]) {
+  const mx = Math.min(...cells.map((c) => c[0]));
+  const my = Math.min(...cells.map((c) => c[1]));
+  const mz = Math.min(...cells.map((c) => c[2]));
+  const rel = cells.map(([x, y, z]) => [x - mx, y - my, z - mz] as Vec3);
+  const key = rel.map((c) => c.join(',')).sort().join(';');
+  let geo = geometryCache.get(key);
+  if (geo) return geo;
+  const has = new Set(rel.map((c) => c.join(',')));
+  const at = (c: Vec3, o: Vec3) => has.has(`${c[0] + o[0]},${c[1] + o[1]},${c[2] + o[2]}`);
+  const axes: Vec3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+  const parts: THREE.BufferGeometry[] = [];
+  const box = (size: Vec3, center: Vec3) =>
+    parts.push(new RoundedBoxGeometry(...size, 5, R).translate(center[0] + 0.5, center[1] + 0.5, center[2] + 0.5));
+  for (const c of rel) {
+    box([CELL, CELL, CELL], c);
+    axes.forEach((a, i) => {
+      if (!at(c, a)) return;
+      const size: Vec3 = [CELL - 0.004, CELL - 0.004, CELL - 0.004];
+      size[i] = 1;
+      box(size, [c[0] + a[0] / 2, c[1] + a[1] / 2, c[2] + a[2] / 2]);
+    });
+    for (let i = 0; i < 3; i++)
+      for (let j = i + 1; j < 3; j++) {
+        const a = axes[i], b = axes[j];
+        const ab: Vec3 = [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+        if (!at(c, a) || !at(c, b) || !at(c, ab)) continue;
+        const size: Vec3 = [CELL - 0.008, CELL - 0.008, CELL - 0.008];
+        size[i] = size[j] = 1;
+        box(size, [c[0] + ab[0] / 2, c[1] + ab[1] / 2, c[2] + ab[2] / 2]);
+      }
+  }
+  const ex = Math.max(...rel.map((c) => c[0])) + 1;
+  const ez = Math.max(...rel.map((c) => c[2])) + 1;
+  geo = mergeGeometries(parts)!.translate(-ex / 2, 0, -ez / 2);
+  parts.forEach((g) => g.dispose());
+  geometryCache.set(key, geo);
+  return geo;
+}
 
 const board = new Board();
-let grid: (Cube | null)[] = new Array(W * HS * D).fill(null);
-const popping: Cube[] = [];
+let blobs: Blob[] = [];
+let grid: (Blob | null)[] = [];
+const popping: Blob[] = [];
 
-function newMesh(color: number) {
-  const mesh = new THREE.Mesh(cubeGeo, MATERIALS[color]);
+function rebuildGrid() {
+  grid = new Array(W * HS * D).fill(null);
+  for (const b of blobs) for (const [x, y, z] of b.cells) grid[idx(x, y, z)] = b;
+}
+
+function newBlob(color: number, cells: Vec3[], phase = rand() * 6.28, springs: Spring[] = []): Blob {
+  const mesh = new THREE.Mesh(blobGeometry(cells), MATERIALS[color]);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   scene.add(mesh);
-  return mesh;
+  const b: Blob = { mesh, color, cells, phase, springs: springs.slice() };
+  placeBlob(b, 0);
+  return b;
+}
+
+function placeBlob(b: Blob, yOffset: number) {
+  const mx = Math.min(...b.cells.map((c) => c[0]));
+  const my = Math.min(...b.cells.map((c) => c[1]));
+  const mz = Math.min(...b.cells.map((c) => c[2]));
+  const ex = Math.max(...b.cells.map((c) => c[0])) + 1 - mx;
+  const ez = Math.max(...b.cells.map((c) => c[2])) + 1 - mz;
+  b.mesh.position.set(mx + ex / 2 - W / 2, my + yOffset, mz + ez / 2 - D / 2);
 }
 
 /** Damped spring: starts by compressing, overshoots once or twice, settles. */
@@ -282,44 +366,93 @@ function springValue(s: Spring, t: number) {
   return -s.amp * Math.exp(-4.2 * e) * Math.sin(11 * e);
 }
 
-function updateCube(c: Cube, t: number) {
-  let y = c.y;
-  if (c.fall) {
-    const e = (t - c.fall.t0) / c.fall.dur;
+function updateBlob(b: Blob, t: number) {
+  let offset = 0;
+  if (b.fall) {
+    const e = (t - b.fall.t0) / b.fall.dur;
     if (e >= 1) {
-      c.fall = undefined;
-      c.springs.push({ t0: t, amp: 0.2, delay: 0, sink: 0.45 });
-    } else y = c.fall.from + (c.y - c.fall.from) * e * e;
+      b.fall = undefined;
+      b.springs.push({ t0: t, amp: 0.2, delay: 0, sink: 0.45 });
+    } else if (e > 0) offset = b.fall.drop * (1 - e * e);
+    else offset = b.fall.drop;
   }
   let d = 0;
   let sink = 0;
-  c.springs = c.springs.filter((s) => t - s.t0 - s.delay < 2);
-  for (const s of c.springs) {
+  b.springs = b.springs.filter((s) => t - s.t0 - s.delay < 2);
+  for (const s of b.springs) {
     const v = springValue(s, t);
     d += v;
     sink += v * s.sink;
   }
-  const breathe = 1 + 0.014 * Math.sin(t * 1.6 + c.phase);
+  const breathe = 1 + 0.012 * Math.sin(t * 1.6 + b.phase);
   let sy = (1 + d) * breathe;
   let sxz = (1 - d * 0.5) * breathe;
-  if (c.pop && t >= c.pop.t0) {
-    const e = (t - c.pop.t0) / 0.7;
+  if (b.pop && t >= b.pop.t0) {
+    const e = (t - b.pop.t0) / 0.7;
     const s = e < 0.3 ? 1 + 0.3 * Math.sin((e / 0.3) * Math.PI * 0.5) : 1.3 * Math.max(0, 1 - (e - 0.3) / 0.7) ** 2;
     sy = sxz = Math.max(0, s);
-    (c.mesh.material as THREE.MeshPhysicalMaterial).emissiveIntensity = Math.max(0, 1 - Math.abs(e - 0.3) * 2) * 1.6;
+    (b.mesh.material as THREE.MeshPhysicalMaterial).emissiveIntensity = Math.max(0, 1 - Math.abs(e - 0.3) * 2) * 1.6;
   }
-  toWorld(c.x, y, c.z, c.mesh.position);
-  c.mesh.position.y += sink - (1 - sy) * CELL * 0.5;
-  c.mesh.scale.set(sxz, sy, sxz);
+  placeBlob(b, offset + sink);
+  b.mesh.scale.set(sxz, sy, sxz);
 }
 
-function popCube(c: Cube, t: number, delay = 0) {
-  const m = (c.mesh.material as THREE.MeshPhysicalMaterial).clone();
+function popBlob(b: Blob, t: number, delay = 0) {
+  const m = (b.mesh.material as THREE.MeshPhysicalMaterial).clone();
   m.emissive.set('#fff1c9');
   m.emissiveIntensity = 0;
-  c.mesh.material = m;
-  c.pop = { t0: t + delay };
-  popping.push(c);
+  b.mesh.material = m;
+  b.pop = { t0: t + delay };
+  popping.push(b);
+}
+
+function components(cells: Vec3[]): Vec3[][] {
+  const left = new Map(cells.map((c) => [c.join(','), c]));
+  const out: Vec3[][] = [];
+  for (const start of cells) {
+    if (!left.delete(start.join(','))) continue;
+    const comp = [start];
+    for (let i = 0; i < comp.length; i++)
+      for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+        const k = `${comp[i][0] + dx},${comp[i][1] + dy},${comp[i][2] + dz}`;
+        const n = left.get(k);
+        if (n) {
+          left.delete(k);
+          comp.push(n);
+        }
+      }
+    out.push(comp);
+  }
+  return out;
+}
+
+/** Removes full planes: their cells pop, cut pieces split, and everything above drops. */
+function clearPlanes(full: number[], t: number | null) {
+  const tClear = (t ?? 0) + 0.45;
+  const next: Blob[] = [];
+  for (const b of blobs) {
+    const cut = b.cells.filter((c) => full.includes(c[1]));
+    let parts = [b];
+    if (cut.length) {
+      scene.remove(b.mesh);
+      if (t !== null)
+        for (const c of cut) popBlob(newBlob(b.color, [c], b.phase, b.springs), tClear, Math.hypot(c[0] - 4.5, c[2] - 4.5) * 0.03);
+      parts = components(b.cells.filter((c) => !full.includes(c[1]))).map((cells) =>
+        newBlob(b.color, cells, b.phase, b.springs),
+      );
+    }
+    for (const p of parts) {
+      const drop = full.filter((y) => y < p.cells[0][1]).length;
+      if (drop) {
+        p.cells = p.cells.map(([x, y, z]) => [x, y - drop, z]);
+        if (t !== null) p.fall = { drop, t0: tClear + 0.55, dur: Math.sqrt((2 * drop) / GRAVITY) };
+      }
+      next.push(p);
+    }
+  }
+  blobs = next;
+  rebuildGrid();
+  board.removePlanes(full);
 }
 
 // ---------- the run ----------
@@ -330,81 +463,53 @@ let stepIndex = 0;
 let nextSpawn = 0.6;
 let overAt = 0;
 
-interface Falling { step: Step; meshes: THREE.Mesh[]; t0: number; v0: number }
+interface Falling { step: Step; blob: Blob; t0: number; v0: number }
 /** In spawn order; pieces land in that order so plane clears match the script. */
 const falling: Falling[] = [];
 
+const stepCells = (s: Step) => s.shape.map(([cx, cy, cz]) => [s.x + cx, s.y + cy, s.z + cz] as Vec3);
+
 function spawn(t: number) {
   const step = script[stepIndex++];
-  const meshes = step.shape.map(() => newMesh(step.color));
-  falling.push({ step, meshes, t0: t, v0: 0.6 });
+  const blob = newBlob(step.color, stepCells(step));
+  placeBlob(blob, SPAWN_Y - step.y);
+  falling.push({ step, blob, t0: t, v0: 0.6 });
 }
 
 function updateFalling(t: number) {
   for (const f of [...falling]) {
-    const { step, meshes, t0, v0 } = f;
+    const { step, blob, t0, v0 } = f;
     const e = t - t0;
     const drop = v0 * e + 0.5 * GRAVITY * e * e;
     const y = Math.max(step.y, SPAWN_Y - drop);
-    step.shape.forEach(([cx, cy, cz], i) => toWorld(step.x + cx, y + cy, step.z + cz, meshes[i].position));
+    placeBlob(blob, y - step.y);
     if (y <= step.y && f === falling[0]) land(t, v0 + GRAVITY * e);
   }
 }
 
 function land(t: number, speed: number) {
-  const { step, meshes } = falling.shift()!;
-  const amp = Math.min(0.32, 0.08 + speed * 0.018);
+  const { step, blob } = falling.shift()!;
+  const amp = Math.min(0.3, 0.08 + speed * 0.016);
   board.place(step.shape, step.x, step.y, step.z, step.color);
-  step.shape.forEach(([cx, cy, cz], i) => {
-    const c: Cube = {
-      mesh: meshes[i],
-      x: step.x + cx,
-      y: step.y + cy,
-      z: step.z + cz,
-      phase: Math.random() * 6.28,
-      springs: [{ t0: t, amp, delay: 0, sink: 0.6 }],
-    };
-    grid[idx(c.x, c.y, c.z)] = c;
-  });
   // The impact travels down into the cushions underneath and fades with depth.
-  const columns = new Map<string, number>();
-  for (const [cx, cy, cz] of step.shape) {
-    const k = `${step.x + cx},${step.z + cz}`;
-    columns.set(k, Math.min(columns.get(k) ?? Infinity, step.y + cy));
-  }
-  for (const [k, bottom] of columns) {
-    const [x, z] = k.split(',').map(Number);
-    for (let y = bottom - 1, depth = 1; y >= 0; y--, depth++) {
-      const c = grid[idx(x, y, z)];
-      if (!c) break;
-      c.springs.push({ t0: t, amp: amp * 0.7 ** depth, delay: depth * 0.035, sink: 0.4 });
+  const hit = new Map<Blob, number>();
+  for (const [x, y, z] of blob.cells)
+    for (let yy = y - 1, depth = 1; yy >= 0; yy--) {
+      const below = grid[idx(x, yy, z)];
+      if (!below) break;
+      if (below === blob) continue;
+      if (!hit.has(below) || hit.get(below)! > depth) hit.set(below, depth);
+      if (yy > 0 && grid[idx(x, yy - 1, z)] !== below) depth++;
     }
-  }
+  for (const [b, depth] of hit) b.springs.push({ t0: t, amp: amp * 0.65 ** depth, delay: depth * 0.04, sink: 0.4 });
+  blob.springs.push({ t0: t, amp, delay: 0, sink: 0.6 });
+  blobs.push(blob);
+  rebuildGrid();
 
   const full = board.fullPlanes();
   if (full.length) {
-    const tClear = t + 0.45;
-    for (const y of full)
-      for (let z = 0; z < D; z++)
-        for (let x = 0; x < W; x++) {
-          const c = grid[idx(x, y, z)]!;
-          const r = Math.hypot(x - 4.5, z - 4.5);
-          popCube(c, tClear, r * 0.03);
-          grid[idx(x, y, z)] = null;
-        }
     for (const y of full) burst(0, y + 0.5, 0, 260, 10);
-    board.removePlanes(full);
-    const next: (Cube | null)[] = new Array(W * HS * D).fill(null);
-    for (const c of grid) {
-      if (!c) continue;
-      const drop = full.filter((y) => y < c.y).length;
-      if (drop) {
-        c.fall = { from: c.y, t0: tClear + 0.55, dur: Math.sqrt((2 * drop) / GRAVITY) };
-        c.y -= drop;
-      }
-      next[idx(c.x, c.y, c.z)] = c;
-    }
-    grid = next;
+    clearPlanes(full, t);
   }
 
   if (Math.max(...board.heights()) > H) {
@@ -414,10 +519,10 @@ function land(t: number, speed: number) {
 }
 
 function restart(t: number) {
-  const cubes = grid.filter((c): c is Cube => !!c);
-  for (const c of cubes) popCube(c, t, (HS - c.y) * 0.12 + Math.random() * 0.25);
+  for (const b of blobs) popBlob(b, t, (HS - Math.max(...b.cells.map((c) => c[1]))) * 0.12 + rand() * 0.25);
   for (let y = 0; y < H + 2; y += 2) burst(0, y, 0, 70, 9);
-  grid = new Array(W * HS * D).fill(null);
+  blobs = [];
+  rebuildGrid();
   board.clear();
   stepIndex = 0;
   phase = 'play';
@@ -425,29 +530,26 @@ function restart(t: number) {
 }
 
 function reset(t: number) {
-  for (const f of falling.splice(0)) for (const m of f.meshes) scene.remove(m);
+  for (const f of falling.splice(0)) scene.remove(f.blob.mesh);
   restart(t);
 }
 
 /** Jumps ahead in the run by placing the first steps instantly. */
 function skipTo(n: number) {
+  rebuildGrid();
   for (stepIndex = 0; stepIndex < Math.min(n, script.length - 1); stepIndex++) {
     const step = script[stepIndex];
     board.place(step.shape, step.x, step.y, step.z, step.color);
-    board.removePlanes(board.fullPlanes());
+    blobs.push(newBlob(step.color, stepCells(step)));
+    const full = board.fullPlanes();
+    if (full.length) clearPlanes(full, null);
   }
-  for (let y = 0; y < HS; y++)
-    for (let z = 0; z < D; z++)
-      for (let x = 0; x < W; x++) {
-        const color = board.get(x, y, z);
-        if (!color) continue;
-        grid[idx(x, y, z)] = { mesh: newMesh(color - 1), x, y, z, phase: Math.random() * 6.28, springs: [] };
-      }
+  rebuildGrid();
 }
 skipTo(START);
 
 // ---------- loop ----------
-interface View { cam: THREE.OrthographicCamera; x: number; y: number; w: number; h: number }
+interface View { cam: THREE.OrthographicCamera; name: string; x: number; y: number; w: number; h: number }
 let views: View[] = [];
 const hud = document.getElementById('hud')!;
 
@@ -456,15 +558,13 @@ function layout() {
   const h = innerHeight;
   renderer.setSize(w, h);
   hud.querySelectorAll('.label').forEach((l) => l.remove());
-  if (VIEW === 'xy' || VIEW === 'yz') views = [{ cam: VIEW === 'xy' ? camXY : camYZ, x: 0, y: 0, w, h }];
+  const single = SIDES.find((side) => side.name === VIEW);
+  if (single) views = [{ cam: single.cam, name: single.name, x: 0, y: 0, w, h }];
   else {
-    const s = Math.min(w / 2, h);
-    const x0 = (w - 2 * s) / 2;
+    const s = Math.min(w / SIDES.length, h);
+    const x0 = (w - SIDES.length * s) / 2;
     const y0 = (h - s) / 2;
-    views = [
-      { cam: camXY, x: x0, y: y0, w: s, h: s },
-      { cam: camYZ, x: x0 + s, y: y0, w: s, h: s },
-    ];
+    views = SIDES.map((side, i) => ({ cam: side.cam, name: side.name, x: x0 + i * s, y: y0, w: s, h: s }));
   }
   for (const v of views) {
     const a = v.w / v.h;
@@ -473,7 +573,7 @@ function layout() {
     v.cam.updateProjectionMatrix();
     const label = document.createElement('div');
     label.className = 'label';
-    label.textContent = v.cam === camXY ? 'X · Y' : 'Z · Y';
+    label.textContent = v.name;
     label.style.left = `${v.x}px`;
     label.style.top = `${h - v.y - v.h}px`;
     hud.appendChild(label);
@@ -511,13 +611,13 @@ function tick() {
     updateFalling(t);
     if (phase === 'over' && t >= overAt) restart(t);
 
-    for (const c of grid) if (c) updateCube(c, t);
+    for (const b of blobs) updateBlob(b, t);
     for (let i = popping.length - 1; i >= 0; i--) {
-      const c = popping[i];
-      updateCube(c, t);
-      if (t - c.pop!.t0 > 0.7) {
-        scene.remove(c.mesh);
-        (c.mesh.material as THREE.Material).dispose();
+      const b = popping[i];
+      updateBlob(b, t);
+      if (t - b.pop!.t0 > 0.7) {
+        scene.remove(b.mesh);
+        (b.mesh.material as THREE.Material).dispose();
         popping.splice(i, 1);
       }
     }
