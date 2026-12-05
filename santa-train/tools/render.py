@@ -26,7 +26,7 @@ in vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }
 class Renderer:
     def __init__(self, w, h, ss=1):
         self.w, self.h = w, h
-        self.ctx = moderngl.create_standalone_context(backend="egl")
+        self.ctx = moderngl.create_standalone_context(**({"backend": "egl"} if sys.platform.startswith("linux") else {}))
         self.prog = self.ctx.program(vertex_shader=VERT, fragment_shader=FRAG % CORE)
         vbo = self.ctx.buffer(np.array([-1, -1, 1, -1, -1, 1, 1, 1], dtype="f4"))
         self.vao = self.ctx.simple_vertex_array(self.prog, vbo, "p")
