@@ -14,13 +14,24 @@ function openWindow(url: string, name: string, w: number, h: number, left: numbe
   return window.open(url, name, `popup,width=${w},height=${h},left=${left},top=${top}`);
 }
 
+/** Browsers shrink pop-ups that don't fit the screen, and the renderer then draws smaller squares. */
+function warnIfShrunk(wins: (Window | null)[], w: number, h: number) {
+  setTimeout(() => {
+    const small = wins.find((win) => win && !win.closed && (win.innerWidth < w || win.innerHeight < h));
+    if (small)
+      statusEl.textContent += ` Warning: the screen limited a window to ${small.innerWidth} × ${small.innerHeight}, so it is not ${w} × ${h}. Press F for fullscreen on a ${w} × ${h} output, or capture at that size.`;
+  }, 1500);
+}
+
 document.getElementById('open-four')!.addEventListener('click', () => {
   const epoch = (runEpoch = nextEpoch());
-  const opened = SIDES.filter((side, i) => openWindow(sideUrl(epoch, side), `cube-${side}`, PX, PX, i * PX));
+  const wins = SIDES.map((side, i) => openWindow(sideUrl(epoch, side), `cube-${side}`, PX, PX, i * PX));
+  const opened = wins.filter(Boolean);
   statusEl.textContent =
     opened.length === SIDES.length
       ? 'Four windows open: front, right, back, left. Move each onto its LED output and press F.'
       : `Only ${opened.length} of 4 windows opened. Allow pop-ups for this page, then press the button again.`;
+  warnIfShrunk(wins, PX, PX);
 });
 
 document.getElementById('open-strip')!.addEventListener('click', () => {
@@ -28,6 +39,7 @@ document.getElementById('open-strip')!.addEventListener('click', () => {
   statusEl.textContent = win
     ? 'Strip open: crop four 1280 × 1280 squares, left to right = front, right, back, left.'
     : 'The window was blocked. Allow pop-ups for this page, then try again.';
+  warnIfShrunk([win], PX * SIDES.length, PX);
 });
 
 for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-side]')) {
