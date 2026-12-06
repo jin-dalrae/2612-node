@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cushion Tetris 3D · NODE LED Cube</title>
+    <link rel="stylesheet" href="/src/front.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <p class="eyebrow">NODE · Track 1 · Generative Art · LED cube</p>
+      <h1>Cushion Tetris 3D</h1>
+      <p class="lede">
+        Soft, stuffed-felt 3D cushions tumble from the sky, spin freely, bounce off each other,
+        and pile up organically inside a 10&nbsp;×&nbsp;10&nbsp;×&nbsp;10 well on the four faces of a suspended LED cube.
+      </p>
+      <div class="launch">
+        <button id="open-four" class="primary">Open 4 LED cube windows</button>
+        <button id="open-wall" class="primary">Open Entrance LED wall (8640 × 2448)</button>
+        <button id="open-strip">Open one 5120 × 1280 strip</button>
+      </div>
+      <p id="status" class="status" role="status"></p>
+      <p class="sides">
+        Or open one side:
+        <a href="#" data-side="front">front</a> ·
+        <a href="#" data-side="right">right</a> ·
+        <a href="#" data-side="back">back</a> ·
+        <a href="#" data-side="left">left</a>
+      </p>
+    </header>
+
+    <section class="preview" aria-label="Live preview of the four sides">
+      <iframe id="preview" title="Live preview of the four cube sides" loading="lazy"></iframe>
+      <div class="captions"><span>Side 1 · front</span><span>Side 2 · right</span><span>Side 3 · back</span><span>Side 4 · left</span></div>
+    </section>
+
+    <main class="grid">
+      <article>
+        <h2>The piece</h2>
+        <p>
+          Every cushion is one smooth, continuous stuffed-felt 3D shape in warm Christmas tones — red, gold,
+          holly and pine greens, ice blue, berry, cream and candy-cane stripes — under falling snow.
+        </p>
+        <p>
+          Each face of the cube looks straight into the well with no perspective, so the four sides show the exact same
+          tumbling pile from the front, right, back and left. Depth fog and soft shadows keep it reading as 3D.
+        </p>
+      </article>
+      <article>
+        <h2>The physics</h2>
+        <ul>
+          <li>A 10 × 10 open-top cube, 10 units high. No grid constraint, no score.</li>
+          <li>A cushion drops every 5 seconds with random 3D spin and falls with gravity.</li>
+          <li>Cushions bounce off each other and the walls with damped hops, squashing on impact before settling into gaps.</li>
+          <li>When the pile reaches the sky, everything pops in a sparkle burst and starts over from an empty well.</li>
+        </ul>
+      </article>
+      <article>
+        <h2>The run</h2>
+        <p>A deterministic 3D rigid-body simulation plays in lockstep across all four cube faces.</p>
+        <ol>
+          <li><strong>Free fall &amp; spin.</strong> True 3D plush shapes enter from above with random orientation and tumble downward.</li>
+          <li><strong>Organic pile-up.</strong> Cushions bounce, roll, and nestle into crevices across the full 10 × 10 well.</li>
+          <li><strong>Sky burst &amp; loop.</strong> Once settled cushions reach the top, the whole pile pops in snow sparkles and restarts.</li>
+        </ol>
+      </article>
+      <article>
+        <h2>Surfaces</h2>
+        <table>
+          <thead><tr><th>Surface</th><th>Resolution</th><th>Aspect</th></tr></thead>
+          <tbody>
+            <tr><td>Entrance LED wall</td><td>8640 × 2448</td><td>32:9</td></tr>
+            <tr><td>LED cube, side 1 (front)</td><td>1280 × 1280</td><td>1:1</td></tr>
+            <tr><td>LED cube, side 2 (right)</td><td>1280 × 1280</td><td>1:1</td></tr>
+            <tr><td>LED cube, side 3 (back)</td><td>1280 × 1280</td><td>1:1</td></tr>
+            <tr><td>LED cube, side 4 (left)</td><td>1280 × 1280</td><td>1:1</td></tr>
+          </tbody>
+        </table>
+        <p class="note">
+          The four windows share one start time, so they stay in lockstep. Press <kbd>F</kbd> in a window for fullscreen.
+          If only one window opens, allow pop-ups for this page and press the button again.
+        </p>
+      </article>
+    </main>
+
+    <footer>Made with Three.js for NODE</footer>
+    <script type="module" src="/src/front.ts"></script>
+  </body>
+</html>
