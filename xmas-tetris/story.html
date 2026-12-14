@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Story · Cushion Tetris 3D — Portfolio Case Study</title>
+    <style>
+      :root {
+        --bg: #07080d;
+        --surface: #0f1119;
+        --ink: #f5eedc;
+        --body: #d8d0be;
+        --dim: #9a9384;
+        --gold: #e8c26a;
+        --line: rgba(245, 238, 220, 0.12);
+      }
+      * { box-sizing: border-box; }
+      html {
+        background: radial-gradient(ellipse at 50% -8%, #181a2b 0%, var(--bg) 52%, #040407 100%) fixed;
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        font: 16px/1.7 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      a { color: var(--ink); text-decoration-color: rgba(232, 194, 106, 0.45); text-underline-offset: 3px; }
+      a:hover { color: var(--gold); }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 13px 28px;
+        background: rgba(7, 8, 13, 0.84);
+        backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        font: 600 13px/1 ui-monospace, Menlo, monospace;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--gold);
+        text-decoration: none;
+      }
+      .nav-right { display: flex; align-items: center; gap: 18px; font-size: 13.5px; }
+      .nav-right a { text-decoration: none; color: var(--dim); }
+      .nav-right a:hover { color: var(--ink); }
+      .lang-toggle {
+        display: inline-flex;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.03);
+      }
+      .lang-toggle button {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        color: var(--dim);
+        padding: 5px 11px;
+        font: 600 12px/1 inherit;
+        cursor: pointer;
+      }
+      .lang-toggle button.active { background: var(--gold); color: #14120c; }
+
+      .container { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+
+      /* Hero */
+      .hero { padding: 64px 0 40px; }
+      .hero-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+        gap: 36px;
+        align-items: center;
+      }
+      .eyebrow {
+        margin: 0 0 14px;
+        color: var(--gold);
+        font: 12px/1.4 ui-monospace, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+      }
+      h1 {
+        margin: 0 0 16px;
+        font: 600 clamp(34px, 5.2vw, 56px)/1.08 Georgia, 'Times New Roman', serif;
+        letter-spacing: -0.015em;
+      }
+      .subtitle { margin: 0; font-size: 17.5px; line-height: 1.6; color: var(--body); }
+      .hero-photo {
+        margin: 0;
+      }
+      .hero-photo img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        object-fit: cover;
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      }
+      .meta-row {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px 20px;
+        margin-top: 32px;
+        padding-top: 22px;
+        border-top: 1px solid var(--line);
+      }
+      .meta-label {
+        font: 11px/1 ui-monospace, Menlo, monospace;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--dim);
+        margin-bottom: 5px;
+      }
+      .meta-val { font-size: 13.5px; color: var(--ink); line-height: 1.45; }
+
+      /* Artist Statement */
+      .statement {
+        margin: 24px 0 48px;
+        padding: 28px 32px;
+        border-left: 3px solid var(--gold);
+        background: linear-gradient(135deg, rgba(232, 194, 106, 0.06), rgba(255, 255, 255, 0.015));
+        border-radius: 0 12px 12px 0;
+      }
+      .statement p {
+        margin: 0;
+        font: 400 17.5px/1.7 Georgia, 'Times New Roman', serif;
+        color: var(--ink);
+      }
+      .statement p + p { margin-top: 12px; }
+
+      /* Chapters */
+      section.chapter {
+        padding: 48px 0;
+        border-top: 1px solid var(--line);
+      }
+      .chapter-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 10px 16px;
+        margin-bottom: 14px;
+      }
+      .chapter-num {
+        font: 12px/1 ui-monospace, Menlo, monospace;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--gold);
+      }
+      h2 {
+        margin: 0;
+        font: 600 clamp(24px, 3.2vw, 32px)/1.2 Georgia, 'Times New Roman', serif;
+      }
+      p { margin: 0 0 16px; color: var(--body); }
+      .prose { max-width: 740px; }
+
+      .quote {
+        margin: 16px 0 24px;
+        padding: 14px 18px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        max-width: 740px;
+        font: italic 15.5px/1.55 Georgia, serif;
+        color: var(--ink);
+      }
+
+      /* Media */
+      figure { margin: 22px 0; padding: 0; }
+      figure img, figure video {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        background: #000;
+      }
+      figcaption {
+        margin-top: 8px;
+        font-size: 13px;
+        color: var(--dim);
+        line-height: 1.45;
+      }
+      figcaption strong { color: var(--ink); font-weight: 600; }
+
+      .split-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+        margin: 22px 0;
+      }
+      .split-2 figure { margin: 0; }
+      .portrait-pair img {
+        aspect-ratio: 4 / 5;
+        object-fit: cover;
+      }
+      .landscape-pair img, .landscape-pair video {
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+      }
+
+      .palette-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin: 22px 0;
+      }
+      .palette-card { margin: 0; }
+      .palette-card.selected img {
+        border-color: var(--gold);
+        box-shadow: 0 0 0 1px var(--gold), 0 10px 24px rgba(232, 194, 106, 0.16);
+      }
+      .badge {
+        display: inline-block;
+        margin-left: 5px;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: rgba(232, 194, 106, 0.18);
+        color: var(--gold);
+        font: 600 10px/1.2 ui-monospace, Menlo, monospace;
+        text-transform: uppercase;
+        vertical-align: middle;
+      }
+
+      .spec-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin: 24px 0;
+      }
+      .spec-card {
+        padding: 18px 20px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface);
+      }
+      .spec-card h3 { margin: 0 0 6px; font: 600 14.5px/1.3 inherit; color: var(--gold); }
+      .spec-card p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--body); }
+
+      .live-embed {
+        margin: 24px 0 0;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        overflow: hidden;
+        background: #000;
+      }
+      .live-embed iframe { display: block; width: 100%; aspect-ratio: 4 / 1; border: 0; }
+      .live-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 16px;
+        background: var(--surface);
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+        color: var(--dim);
+      }
+
+      .cta-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 11px 18px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: var(--surface);
+        color: var(--ink);
+        font: 600 13.5px/1 inherit;
+        text-decoration: none;
+        transition: transform 0.15s, border-color 0.15s;
+      }
+      .btn:hover { transform: translateY(-1px); border-color: var(--gold); color: var(--gold); }
+      .btn.primary { border-color: transparent; background: linear-gradient(180deg, #e2535a, #b8303a); color: #fff; }
+      .btn.primary:hover { color: #fff; filter: brightness(1.06); }
+
+      footer {
+        padding: 40px 24px 52px;
+        border-top: 1px solid var(--line);
+        text-align: center;
+        color: var(--dim);
+        font-size: 13px;
+      }
+
+      body[data-lang="en"] [data-ko] { display: none; }
+      body[data-lang="ko"] [data-en] { display: none; }
+
+      @media (max-width: 780px) {
+        .hero-grid, .split-2, .spec-grid { grid-template-columns: 1fr; }
+        .meta-row, .palette-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .statement { padding: 20px 20px; }
+        .topbar { padding: 12px 16px; }
+      }
+    </style>
+  </head>
+  <body data-lang="en">
+    <nav class="topbar">
+      <a class="brand" href="/">Cushion Tetris 3D</a>
+      <div class="nav-right">
+        <a href="/"><span data-en>Installation</span><span data-ko>라이브 설치</span></a>
+        <a href="/tune"><span data-en>Camera Tuner</span><span data-ko>카메라 튜너</span></a>
+        <a href="https://github.com/jin-dalrae/tetris-node" target="_blank" rel="noopener">GitHub</a>
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button id="btn-en" class="active" type="button">EN</button>
+          <button id="btn-ko" type="button">한국어</button>
+        </div>
+      </div>
+    </nav>
+
+    <main class="container">
+      <!-- HERO -->
+      <header class="hero">
+        <div class="hero-grid">
+          <div>
+            <p class="eyebrow">
+              <span data-en>NODE Palo Alto · Exhibition 1 · Dec 2026</span>
+              <span data-ko>NODE 팔로알토 · Exhibition 1 · 2026.12</span>
+            </p>
+            <h1>
+              <span data-en>Letting Go of the Grid</span>
+              <span data-ko>그리드를 내려놓았을 때</span>
+            </h1>
+            <p class="subtitle">
+              <span data-en>
+                A real-time generative plush installation across NODE's four-sided suspended LED cube and
+                8640 × 2448 Entrance wall—built iteratively from a rule-bound 3D Tetris prototype into an
+                unconstrained winter heap.
+              </span>
+              <span data-ko>
+                규칙적인 3D 테트리스 프로토타입에서 출발해, NODE의 4면 공중 LED 큐브와 8640 × 2448 입구 월을
+                채우는 자유로운 겨울 쿠션 인스톨레이션으로 완성되기까지의 기록.
+              </span>
+            </p>
+          </div>
+          <figure class="hero-photo">
+            <img src="/story/onsite-hero-cube.jpg" alt="Cushion Tetris 3D running live on the suspended LED cube at NODE Palo Alto" />
+          </figure>
+        </div>
+
+        <div class="meta-row">
+          <div>
+            <div class="meta-label"><span data-en>Venue</span><span data-ko>전시 공간</span></div>
+            <div class="meta-val">NODE, Palo Alto<br />Human in the Loop</div>
+          </div>
+          <div>
+            <div class="meta-label"><span data-en>Surfaces</span><span data-ko>디스플레이</span></div>
+            <div class="meta-val">4× Cube (1280×1280)<br />Entrance Wall (8640×2448)</div>
+          </div>
+          <div>
+            <div class="meta-label"><span data-en>Stack</span><span data-ko>기술</span></div>
+            <div class="meta-val">Three.js · GLSL Felt Shader<br />cannon-es · UTC Clock Sync</div>
+          </div>
+          <div>
+            <div class="meta-label"><span data-en>Role</span><span data-ko>역할</span></div>
+            <div class="meta-val">
+              <span data-en>Concept, Art Direction &amp;<br />Interactive Prototyping</span>
+              <span data-ko>컨셉 · 아트 디렉션 &amp;<br />인터랙티브 프로토타이핑</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- ARTIST STATEMENT -->
+      <div class="statement">
+        <div data-en>
+          <p>
+            What happens when Tetris lets go of the grid? Soft, stuffed-felt 3D cushions in jewel-tone holiday velvet
+            tumble freely from the sky, bounce off one another, and pile into a cozy winter heap while fine snow drifts
+            and settles across their folds.
+          </p>
+          <p>
+            This year's Christmas gifts are stacking here not for you to carry home, but as a reminder that you don't
+            have to fit into a mold or clear every row. Watching the cushions stack irregularly and letting go of the
+            urge to make everything line up, somewhere you can truly rest, is this Christmas gift from me and NODE.
+          </p>
+        </div>
+        <div data-ko>
+          <p>
+            테트리스가 그리드를 내려놓으면 어떤 일이 벌어질까요? 보석빛 벨벳 질감의 폭신한 3D 펠트 쿠션들이 하늘에서
+            자유롭게 구르며 떨어지고, 서로 부드럽게 부딪히며 포근한 겨울 더미로 쌓여갑니다.
+          </p>
+          <p>
+            올해의 크리스마스 선물은 집에 가져가라고 쌓아둔 것이 아니라, 억지로 틀에 맞추거나 모든 줄을 맞춰 비워내지
+            않아도 괜찮다는 마음을 담아 쌓였습니다. 불규칙하게 쌓이는 쿠션을 바라보며 모든 것을 딱 맞춰야 한다는
+            강박을 잠시 내려놓고 온전히 쉬어갈 수 있는 시간, 그것이 저와 NODE가 건네는 크리스마스 선물입니다.
+          </p>
+        </div>
+      </div>
+
+      <!-- 01 · CONCEPT & PALETTE -->
+      <section class="chapter">
+        <div class="chapter-head">
+          <span class="chapter-num">01</span>
+          <h2>
+            <span data-en>From Grid Rules to Plush Freedom</span>
+            <span data-ko>그리드 규칙에서 폭신한 자유로</span>
+          </h2>
+        </div>
+        <div class="prose">
+          <p data-en>
+            The first prototype locked glossy green blocks into a 10 × 10 × 10 Christmas tree under fairy lights.
+            Dropping the grid completely unlocked the piece: true 3D polycube pillow shells, a custom Three.js
+            wool-felt shader, and free 3D rigid-body physics (<code>cannon-es</code>) against pure void black
+            (<code>#000000</code>) so the LED panels vanish into the room.
+          </p>
+          <p data-ko>
+            첫 시안은 전구 장식 아래 초록 블록으로 트리를 쌓는 그리드 테트리스였습니다. 여기서 그리드를 과감히 버리고,
+            진짜 3D 폴리큐브 쿠션 셸과 커스텀 양모 펠트 GLSL 셰이더, 그리고 <code>cannon-es</code> 자유 강체 물리를
+            순흑색(<code>#000000</code>) LED 배경 위에 올리며 작업의 성격이 완전히 달라졌습니다.
+          </p>
+        </div>
+        <div class="quote">
+          “Let's forget about having them Tetris... give them freedom of spinning and just piling up without constraint.”
+        </div>
+
+        <figure>
+          <img src="/story/v1-tree-grid.png" alt="Early grid-locked 3D Tetris tree prototype across four faces" />
+          <figcaption>
+            <strong data-en>v0.1 — Early grid-locked prototype.</strong>
+            <strong data-ko>v0.1 — 초기 그리드 기반 시안.</strong>
+            <span data-en>Predetermined tree silhouette, midnight-blue sky, fairy lights, and extruded 2D blocks.</span>
+            <span data-ko>정해진 트리 실루엣, 밤하늘 격자 배경, 전구 장식, 2D 돌출 블록.</span>
+          </figcaption>
+        </figure>
+
+        <div class="palette-grid">
+          <figure class="palette-card">
+            <img src="/story/palette-a.jpg" alt="Palette A: Rich Nordic Wool" />
+            <figcaption><strong>A · Nordic Wool</strong></figcaption>
+          </figure>
+          <figure class="palette-card">
+            <img src="/story/palette-b.jpg" alt="Palette B: Vintage Holiday" />
+            <figcaption><strong>B · Vintage Holiday</strong></figcaption>
+          </figure>
+          <figure class="palette-card selected">
+            <img src="/story/palette-c.jpg" alt="Palette C: Jewel-Tone Velvet (Final)" />
+            <figcaption><strong>C · Jewel Velvet</strong><span class="badge">Final</span></figcaption>
+          </figure>
+          <figure class="palette-card">
+            <img src="/story/palette-d.jpg" alt="Palette D: Soft Milky Winter" />
+            <figcaption><strong>D · Milky Winter</strong></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- 02 · ON-SITE ITERATION -->
+      <section class="chapter">
+        <div class="chapter-head">
+          <span class="chapter-num">02</span>
+          <h2>
+            <span data-en>On-Site Iteration at NODE</span>
+            <span data-ko>NODE 현장에서의 실시간 개선</span>
+          </h2>
+        </div>
+        <div class="prose">
+          <p data-en>
+            Putting the piece on real hardware immediately revealed what desktop previews hid: a glowing white floor
+            bar, faint grid lines, an out-of-sync right cube face, and flat 2D shapes on the 8640 × 2448 Entrance wall.
+            Between gallery tests, we stripped all HUD/margins, locked all five displays to a shared 10-minute UTC
+            world clock, and tuned a subtle 11° perspective with cushion-bouncing snow.
+          </p>
+          <p data-ko>
+            실제 LED 하드웨어에 띄우자 모니터에서는 안 보이던 요소들이 바로 드러났습니다. 하단의 밝은 흰 바, 희미한
+            격자선, 어긋난 큐브 오른쪽 면, 그리고 입구 월의 평면 2D 쿠션들. 현장 테스트를 거치며 여백과 텍스트를
+            모두 제거하고, 5개 화면을 10분 단위 UTC 세계시로 동기화했으며, 11° 미세 원근과 쿠션에 닿아 튀는 눈송이를
+            조율했습니다.
+          </p>
+        </div>
+
+        <div class="split-2 landscape-pair">
+          <figure>
+            <img src="/story/onsite-early-cube.jpg" alt="Early on-site test on the LED cube showing white floor bar and unsynced right face" />
+            <figcaption>
+              <strong data-en>First on-site cube test.</strong>
+              <strong data-ko>첫 현장 큐브 테스트.</strong>
+              <span data-en>White floor bar, side margin, and the right face still out of sync.</span>
+              <span data-ko>하단 흰 바와 여백, 그리고 오른쪽 면 동기화 전 상태.</span>
+            </figcaption>
+          </figure>
+          <figure>
+            <video src="/story/onsite-early-wall.mp4" autoplay loop muted playsinline></video>
+            <figcaption>
+              <strong data-en>First on-site Entrance wall test.</strong>
+              <strong data-ko>첫 현장 입구 월 테스트.</strong>
+              <span data-en>Early 2D planar shapes with grid lines and white floor bar.</span>
+              <span data-ko>초기 2D 평면 쿠션과 격자선, 하단 흰 바.</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <figure>
+          <video src="/story/onsite-synced-cube.mp4" autoplay loop muted playsinline></video>
+          <figcaption>
+            <strong data-en>After on-site cleanup &amp; UTC sync.</strong>
+            <strong data-ko>현장 정리 및 UTC 동기화 이후.</strong>
+            <span data-en>
+              Grid and floor bar removed, pure void black edges, and adjacent cube faces locked to the same world clock.
+            </span>
+            <span data-ko>
+              격자와 하단 바를 제거해 순흑색 공간에 쿠션만 떠오르게 하고, 인접한 큐브 면을 세계시로 완벽히 맞춘 모습.
+            </span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <!-- 03 · FINAL EXHIBITION -->
+      <section class="chapter">
+        <div class="chapter-head">
+          <span class="chapter-num">03</span>
+          <h2>
+            <span data-en>Final Exhibition: 5 Surfaces in Lockstep</span>
+            <span data-ko>최종 전시: 5개 디스플레이의 동시 호흡</span>
+          </h2>
+        </div>
+        <div class="prose">
+          <p data-en>
+            For the final exhibition, the Entrance wall upgraded to the cube's true 3D volumetric shape pool with full
+            3D free spin and an automatic 10% refill after every clear—while a weighted 24-piece Fisher-Yates shuffle
+            bag balanced festive white &amp; red (+8.3%) against cooler blues &amp; greens (−8.3%).
+          </p>
+          <p data-ko>
+            최종 전시에서는 입구 월까지 큐브와 동일한 입체 3D 쿠션과 자유 회전으로 업그레이드하고, 가득 차서 비워질
+            때마다 10%가 채워진 상태로 매끄럽게 이어지도록 다듬었습니다. 24개 가중 셔플 백으로 화이트·레드(+8.3%)와
+            블루·그린(−8.3%)의 색감 균형도 완성했습니다.
+          </p>
+        </div>
+
+        <figure>
+          <video src="/story/onsite-final-wall.mp4" autoplay loop muted playsinline></video>
+          <figcaption>
+            <strong data-en>Final Entrance LED wall (8640 × 2448).</strong>
+            <strong data-ko>최종 입구 LED 월 (8640 × 2448).</strong>
+            <span data-en>Depth-3 free-spinning 3D polycubes with soft shadows and zero margins.</span>
+            <span data-ko>여백 없이 3층 깊이로 자유롭게 쌓이는 최종 3D 입체 쿠션.</span>
+          </figcaption>
+        </figure>
+
+        <div class="split-2 portrait-pair">
+          <figure>
+            <img src="/story/onsite-final-wall-artist.jpg" alt="Artist standing in front of the final Entrance LED wall at NODE" />
+            <figcaption>
+              <strong data-en>Entrance wall in the gallery.</strong>
+              <strong data-ko>입구 LED 월 앞 작가.</strong>
+              <span data-en>Right after a clear, refilling cleanly from ~10% height.</span>
+              <span data-ko>클리어 직후 약 10% 높이에서 다시 쌓이기 시작하는 순간.</span>
+            </figcaption>
+          </figure>
+          <figure>
+            <img src="/story/onsite-final-cube.jpg" alt="Final suspended LED cube during daytime exhibition at NODE" />
+            <figcaption>
+              <strong data-en>Suspended LED cube during exhibition.</strong>
+              <strong data-ko>전시 중인 공중 LED 큐브.</strong>
+              <span data-en>11° subtle perspective, zero HUD text, and weighted Jewel-Tone Velvet palette.</span>
+              <span data-ko>11° 미세 원근, 텍스트 없는 순수 화면, 최종 Jewel-Tone Velvet 팔레트.</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="spec-grid">
+          <div class="spec-card">
+            <h3><span data-en>11° Depth &amp; Snow</span><span data-ko>11° 원근과 눈송이</span></h3>
+            <p data-en>Subtle perspective framed edge-to-edge with soft shadows, depth fog, and flakes that bounce off and rest on cushion tops.</p>
+            <p data-ko>양옆 잘림 없는 11° 원근에 부드러운 그림자와 안개, 쿠션 위에서 튀고 내려앉는 눈송이를 더했습니다.</p>
+          </div>
+          <div class="spec-card">
+            <h3><span data-en>Single-URL Sync</span><span data-ko>단일 URL 세계시 동기화</span></h3>
+            <p data-en>NODE loads <code>/live?surface=</code> across all 5 screens; server <code>Date</code> calibration keeps separate PCs in lockstep.</p>
+            <p data-ko>5개 화면 모두 <code>/live?surface=</code> 하나로 열리며, 서버 <code>Date</code> 보정으로 별도 PC 간 오차 없이 동기화됩니다.</p>
+          </div>
+          <div class="spec-card">
+            <h3><span data-en>On-Site Camera Tuner</span><span data-ko>현장 카메라 튜너</span></h3>
+            <p data-en>Built <a href="/tune"><code>/tune</code></a> during the show to test elevated look-down angles and perspective live on the gallery floor.</p>
+            <p data-ko>전시 현장에서 내려다보는 시점과 원근 각도를 바로 실험할 수 있는 <a href="/tune"><code>/tune</code></a> 도구를 함께 제작했습니다.</p>
+          </div>
+        </div>
+
+        <div class="live-embed">
+          <iframe src="/side.html?clean&nosync&start=20" title="Live 4-side WebGL preview" loading="lazy"></iframe>
+          <div class="live-bar">
+            <span>
+              <span data-en>Live WebGL simulation — 4 synchronized cube faces</span>
+              <span data-ko>실시간 WebGL 시뮬레이션 — 동기화된 큐브 4면</span>
+            </span>
+            <a href="/wall.html?clean" target="_blank" rel="noopener">
+              <span data-en>Open 32:9 Entrance Wall ↗</span>
+              <span data-ko>32:9 입구 월 열기 ↗</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="cta-row">
+          <a class="btn primary" href="/"><span data-en>Launch Installation</span><span data-ko>라이브 인스톨레이션</span></a>
+          <a class="btn" href="/tune"><span data-en>Camera Tuner</span><span data-ko>카메라 튜너</span></a>
+          <a class="btn" href="https://github.com/jin-dalrae/tetris-node" target="_blank" rel="noopener">GitHub</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      Cushion Tetris 3D · NODE Palo Alto (Human in the Loop · Exhibition 1)
+    </footer>
+
+    <script>
+      const btnEn = document.getElementById('btn-en');
+      const btnKo = document.getElementById('btn-ko');
+      function setLang(lang) {
+        document.body.dataset.lang = lang;
+        document.documentElement.lang = lang;
+        btnEn.classList.toggle('active', lang === 'en');
+        btnKo.classList.toggle('active', lang === 'ko');
+      }
+      btnEn.addEventListener('click', () => setLang('en'));
+      btnKo.addEventListener('click', () => setLang('ko'));
+      if (new URLSearchParams(location.search).get('lang') === 'ko') setLang('ko');
+    </script>
+  </body>
+</html>
